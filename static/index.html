@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF to Editable Word (.docx)</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #dbe3ee;
+      --border-strong: #94a3b8;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+
+    header {
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .tagline {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface-muted);
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 10px;
+      border-radius: 12px;
+      background: #dbeafe;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .dropzone-title {
+      font-weight: 600;
+      font-size: 1.03rem;
+      margin-bottom: 4px;
+    }
+
+    .dropzone-sub {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 9px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-muted);
+      border-color: var(--border-strong);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #166534;
+    }
+
+    .btn-danger-outline {
+      background: #ffffff;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 700px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+
+    .field select:focus {
+      outline: 2px solid #bfdbfe;
+      border-color: var(--accent);
+    }
+
+    .jobs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .jobs-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .jobs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 18px 8px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .job-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      background: var(--surface);
+    }
+
+    .job-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .job-title {
+      font-weight: 600;
+      word-break: break-word;
+      font-size: 0.97rem;
+    }
+
+    .job-meta {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .badge.uploading,
+    .badge.queued,
+    .badge.running {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge.done {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .badge.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .badge.cancelled {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .progress-fill.done {
+      background: var(--success);
+    }
+
+    .progress-fill.error {
+      background: var(--danger);
+    }
+
+    .progress-fill.cancelled {
+      background: var(--warn);
+    }
+
+    .job-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .job-status-text {
+      font-size: 0.86rem;
+      color: var(--muted);
+      flex: 1 1 240px;
+    }
+
+    .job-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stats-line {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: #1e293b;
+    }
+
+    .error-line {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--danger);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>PDF to Editable Word (.docx)</h1>
+      <p class="tagline">Preserves exact layout with individually editable shapes, lines, images, typography &amp; offline OCR.</p>
+    </header>
+
+    <section class="panel">
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Select or drop PDF files">
+        <div class="dropzone-icon">PDF</div>
+        <div class="dropzone-title">Drop PDF files here, or click to choose</div>
+        <div class="dropzone-sub">No PDF size limit — large files upload cleanly in chunks.</div>
+        <button id="chooseBtn" type="button" class="btn btn-primary">Choose PDF File(s)</button>
+        <input id="fileInput" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+      </div>
+
+      <div class="options-grid">
+        <div class="field">
+          <label for="qualitySelect">Quality</label>
+          <select id="qualitySelect">
+            <option value="300" selected>300 DPI (Best Fidelity)</option>
+            <option value="220">220 DPI (Balanced)</option>
+            <option value="150">150 DPI (Smallest File)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="ocrSelect">Offline OCR</label>
+          <select id="ocrSelect">
+            <option value="auto" selected>Auto (Image-Only Pages)</option>
+            <option value="off">Off</option>
+            <option value="force">Force All Pages</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="langSelect">OCR Lang</label>
+          <select id="langSelect">
+            <option value="auto" selected>Auto</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="jobs-header">
+        <h2>Conversions</h2>
+        <button id="clearDoneBtn" type="button" class="btn btn-secondary hidden">Clear Finished</button>
+      </div>
+      <div id="jobsList" class="jobs-list">
+        <div id="emptyState" class="empty-state">No files added yet.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const dropzone = document.getElementById("dropzone");
+      const chooseBtn = document.getElementById("chooseBtn");
+      const fileInput = document.getElementById("fileInput");
+      const qualitySelect = document.getElementById("qualitySelect");
+      const ocrSelect = document.getElementById("ocrSelect");
+      const langSelect = document.getElementById("langSelect");
+      const jobsList = document.getElementById("jobsList");
+      const emptyState = document.getElementById("emptyState");
+      const clearDoneBtn = document.getElementById("clearDoneBtn");
+
+      let chunkSize = 2 * 1024 * 1024;
+      const cards = [];
+      const uploadQueue = [];
+      let uploadingActive = false;
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+        const mb = bytes / (1024 * 1024);
+        if (mb >= 1) return mb.toFixed(2) + " MB";
+        const kb = bytes / 1024;
+        if (kb >= 1) return kb.toFixed(1) + " KB";
+        return bytes + " B";
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      function isTerminal(state) {
+        return state === "done" || state === "error" || state === "cancelled";
+      }
+
+      function hasActiveJobs() {
+        return cards.some((c) => !isTerminal(c.state));
+      }
+
+      window.addEventListener("beforeunload", function (e) {
+        if (hasActiveJobs()) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
+
+      function updateClearButton() {
+        const anyDone = cards.some((c) => isTerminal(c.state));
+        clearDoneBtn.classList.toggle("hidden", !anyDone);
+        emptyState.classList.toggle("hidden", cards.length > 0);
+      }
+
+      function createCard(file, options) {
+        const el = document.createElement("div");
+        el.className = "job-card";
+
+        const top = document.createElement("div");
+        top.className = "job-top";
+
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "job-title";
+        title.textContent = file.name;
+        const meta = document.createElement("div");
+        meta.className = "job-meta";
+        meta.textContent = `${formatBytes(file.size)} · ${options.dpi} DPI · OCR: ${options.ocr} (${options.lang})`;
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = "Waiting";
+
+        top.appendChild(info);
+        top.appendChild(badge);
+
+        const track = document.createElement("div");
+        track.className = "progress-track";
+        const fill = document.createElement("div");
+        fill.className = "progress-fill";
+        track.appendChild(fill);
+
+        const bottom = document.createElement("div");
+        bottom.className = "job-bottom";
+        const statusText = document.createElement("div");
+        statusText.className = "job-status-text";
+        statusText.textContent = "Waiting in upload queue...";
+
+        const actions = document.createElement("div");
+        actions.className = "job-actions";
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "btn btn-danger-outline";
+        cancelBtn.textContent = "Cancel";
+
+        const downloadBtn = document.createElement("a");
+        downloadBtn.className = "btn btn-success hidden";
+        downloadBtn.textContent = "Download DOCX";
+
+        actions.appendChild(cancelBtn);
+        actions.appendChild(downloadBtn);
+        bottom.appendChild(statusText);
+        bottom.appendChild(actions);
+
+        const statsLine = document.createElement("div");
+        statsLine.className = "stats-line hidden";
+
+        const errorLine = document.createElement("div");
+        errorLine.className = "error-line hidden";
+
+        el.appendChild(top);
+        el.appendChild(track);
+        el.appendChild(bottom);
+        el.appendChild(statsLine);
+        el.appendChild(errorLine);
+
+        jobsList.prepend(el);
+
+        const card = {
+          file,
+          options,
+          el,
+          badge,
+          fill,
+          statusText,
+          cancelBtn,
+          downloadBtn,
+          statsLine,
+          errorLine,
+          jobId: null,
+          state: "waiting",
+          cancelledLocally: false,
+          abortController: null,
+          pollTimer: null,
+        };
+
+        cancelBtn.addEventListener("click", () => cancelCard(card));
+        cards.push(card);
+        updateClearButton();
+        return card;
+      }
+
+      function renderCard(card, data) {
+        const state = data.state || card.state;
+        card.state = state;
+
+        const labels = {
+          waiting: "Waiting",
+          uploading: "Uploading",
+          queued: "Queued",
+          running: "Converting",
+          done: "Done",
+          error: "Error",
+          cancelled: "Cancelled",
+        };
+        card.badge.textContent = labels[state] || state;
+        card.badge.className = "badge " + state;
+        card.fill.className = "progress-fill " + state;
+
+        if (state === "uploading") {
+          const pct = card.file.size > 0 ? Math.min(100, (data.received / card.file.size) * 100) : 0;
+          card.fill.style.width = pct.toFixed(1) + "%";
+          card.statusText.textContent = `Uploading ${formatBytes(data.received)} / ${formatBytes(card.file.size)} (${pct.toFixed(0)}%)`;
+        } else if (state === "queued") {
+          card.fill.style.width = "0%";
+          const qp = data.queue_position ? ` (position ${data.queue_position})` : "";
+          card.statusText.textContent = `Queued on server${qp}...`;
+        } else if (state === "running") {
+          const pct = Number.isFinite(data.progress) ? data.progress : 0;
+          card.fill.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + "%";
+          card.statusText.textContent = data.message || `Converting (${pct.toFixed(0)}%)...`;
+        } else if (state === "done") {
+          card.fill.style.width = "100%";
+          card.statusText.textContent = "Conversion complete.";
+          card.cancelBtn.classList.add("hidden");
+          card.downloadBtn.href = `/api/jobs/${encodeURIComponent(card.jobId)}/download`;
+          card.downloadBtn.classList.remove("hidden");
+          if (data.result) {
+            const r = data.result;
+            const mb = (r.size_bytes / (1024 * 1024)).toFixed(2);
+            const ocrCount = Array.isArray(r.ocr_pages) ? r.ocr_pages.length : 0;
+            card.statsLine.textContent =
+              `${r.pages} pages · ${r.pictures} images · ${r.shapes ?? 0} shapes · ${r.textboxes} text boxes · OCR pages: ${ocrCount} · ${mb} MB`;
+            card.statsLine.classList.remove("hidden");
+          }
+        } else if (state === "error") {
+          card.fill.style.width = "100%";
+          card.statusText.textContent = "Conversion failed.";
+          card.cancelBtn.classList.add("hidden");
+          card.errorLine.textContent = data.error || data.message || "Unknown error";
+          card.errorLine.classList.remove("hidden");
+        } else if (state === "cancelled") {
+          card.fill.style.width = "100%";
+          card.statusText.textContent = "Cancelled.";
+          card.cancelBtn.classList.add("hidden");
+        }
+
+        updateClearButton();
+      }
+
+      async function cancelCard(card) {
+        card.cancelledLocally = true;
+        card.cancelBtn.disabled = true;
+        if (card.abortController) {
+          card.abortController.abort();
+        }
+        if (card.jobId) {
+          try {
+            await fetch(`/api/jobs/${encodeURIComponent(card.jobId)}/cancel`, { method: "POST" });
+          } catch (_) {}
+          if (card.state === "uploading" || card.state === "queued" || card.state === "waiting") {
+            renderCard(card, { state: "cancelled" });
+          } else {
+            card.statusText.textContent = "Cancelling...";
+          }
+        } else {
+          renderCard(card, { state: "cancelled" });
+        }
+      }
+
+      async function uploadChunkWithRetry(card, offset, blob) {
+        let attempt = 0;
+        let currentOffset = offset;
+        while (true) {
+          if (card.cancelledLocally) {
+            throw new Error("Cancelled");
+          }
+          attempt += 1;
+          card.abortController = new AbortController();
+          try {
+            const res = await fetch(
+              `/api/uploads/${encodeURIComponent(card.jobId)}?offset=${currentOffset}`,
+              {
+                method: "PUT",
+                body: blob,
+                signal: card.abortController.signal,
+              }
+            );
+            if (res.status === 409) {
+              const body = await res.json().catch(() => ({}));
+              if (typeof body.received === "number") {
+                return { resyncTo: body.received };
+              }
+              throw new Error(body.error || "Upload conflict");
+            }
+            if (!res.ok) {
+              const body = await res.json().catch(() => ({}));
+              throw new Error(body.error || `HTTP ${res.status}`);
+            }
+            const body = await res.json();
+            return { received: body.received };
+          } catch (err) {
+            if (card.cancelledLocally || err.name === "AbortError") {
+              throw new Error("Cancelled");
+            }
+            if (attempt >= 5) {
+              throw err;
+            }
+            const delay = Math.min(8000, 500 * Math.pow(2, attempt - 1));
+            card.statusText.textContent = `Chunk retry (${attempt}/5) after error...`;
+            await sleep(delay);
+          }
+        }
+      }
+
+      async function processUpload(card) {
+        if (card.cancelledLocally) {
+          renderCard(card, { state: "cancelled" });
+          return;
+        }
+        renderCard(card, { state: "uploading", received: 0 });
+
+        try {
+          const createRes = await fetch("/api/uploads", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              filename: card.file.name,
+              size: card.file.size,
+            }),
+          });
+          const createData = await createRes.json().catch(() => ({}));
+          if (!createRes.ok) {
+            throw new Error(createData.error || `HTTP ${createRes.status}`);
+          }
+          card.jobId = createData.id;
+
+          if (card.cancelledLocally) {
+            await fetch(`/api/jobs/${encodeURIComponent(card.jobId)}/cancel`, { method: "POST" }).catch(() => {});
+            renderCard(card, { state: "cancelled" });
+            return;
+          }
+
+          let offset = 0;
+          while (offset < card.file.size) {
+            if (card.cancelledLocally) {
+              throw new Error("Cancelled");
+            }
+            const end = Math.min(card.file.size, offset + chunkSize);
+            const slice = card.file.slice(offset, end);
+            const out = await uploadChunkWithRetry(card, offset, slice);
+            if (typeof out.resyncTo === "number") {
+              offset = out.resyncTo;
+              renderCard(card, { state: "uploading", received: offset });
+              continue;
+            }
+            offset = out.received;
+            renderCard(card, { state: "uploading", received: offset });
+          }
+
+          const startRes = await fetch(`/api/jobs/${encodeURIComponent(card.jobId)}/start`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(card.options),
+          });
+          const startData = await startRes.json().catch(() => ({}));
+          if (!startRes.ok) {
+            throw new Error(startData.error || `HTTP ${startRes.status}`);
+          }
+
+          renderCard(card, { state: "queued" });
+          pollJob(card);
+        } catch (err) {
+          if (card.cancelledLocally || err.message === "Cancelled") {
+            renderCard(card, { state: "cancelled" });
+          } else {
+            renderCard(card, { state: "error", error: err.message || "Upload failed" });
+          }
+        } finally {
+          card.abortController = null;
+        }
+      }
+
+      function pollJob(card) {
+        if (!card.jobId) return;
+        const tick = async () => {
+          try {
+            const res = await fetch(`/api/jobs/${encodeURIComponent(card.jobId)}`);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              renderCard(card, { state: "error", error: data.error || `HTTP ${res.status}` });
+              return;
+            }
+            renderCard(card, data);
+            if (!isTerminal(data.state)) {
+              card.pollTimer = setTimeout(tick, 1000);
+            }
+          } catch (_) {
+            card.pollTimer = setTimeout(tick, 1500);
+          }
+        };
+        card.pollTimer = setTimeout(tick, 1000);
+      }
+
+      async function drainUploadQueue() {
+        if (uploadingActive) return;
+        uploadingActive = true;
+        try {
+          while (uploadQueue.length > 0) {
+            const nextCard = uploadQueue.shift();
+            await processUpload(nextCard);
+          }
+        } finally {
+          uploadingActive = false;
+        }
+      }
+
+      function enqueueFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        const options = {
+          dpi: parseInt(qualitySelect.value, 10) || 300,
+          ocr: ocrSelect.value || "auto",
+          lang: langSelect.value || "auto",
+        };
+        for (const f of files) {
+          if (!f.name.toLowerCase().endsWith(".pdf")) {
+            const card = createCard(f, options);
+            renderCard(card, { state: "error", error: "Only .pdf files are supported." });
+            continue;
+          }
+          if (f.size < 1) {
+            const card = createCard(f, options);
+            renderCard(card, { state: "error", error: "PDF file is empty." });
+            continue;
+          }
+          const card = createCard(f, options);
+          uploadQueue.push(card);
+        }
+        drainUploadQueue();
+      }
+
+      chooseBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener("change", () => {
+        enqueueFiles(fileInput.files);
+        fileInput.value = "";
+      });
+
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+
+      dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("dragover");
+      });
+
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        enqueueFiles(e.dataTransfer.files);
+      });
+
+      clearDoneBtn.addEventListener("click", () => {
+        for (let i = cards.length - 1; i >= 0; i--) {
+          if (isTerminal(cards[i].state)) {
+            cards[i].el.remove();
+            cards.splice(i, 1);
+          }
+        }
+        updateClearButton();
+      });
+
+      async function loadConfig() {
+        try {
+          const res = await fetch("/api/config");
+          if (!res.ok) return;
+          const cfg = await res.json();
+          if (typeof cfg.chunk_size === "number" && cfg.chunk_size > 0) {
+            chunkSize = cfg.chunk_size;
+          }
+          if (Array.isArray(cfg.ocr_languages)) {
+            for (const tag of cfg.ocr_languages) {
+              const opt = document.createElement("option");
+              opt.value = tag;
+              opt.textContent = tag;
+              langSelect.appendChild(opt);
+            }
+          }
+        } catch (_) {}
+      }
+
+      loadConfig();
+    })();
+  </script>
+</body>
+</html>
